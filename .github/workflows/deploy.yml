@@ -20,20 +20,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v6
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.23.1
         with:
-          node-version: lts/*
-          cache: "pnpm"
+          node-version: lts
+          cache: true
+          run-install: true
 
-      - name: Install dependencies
-        run: pnpm install
+      - name: Check
+        run: vp check
 
       - name: Build
-        run: pnpm run build
+        run: vp build
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

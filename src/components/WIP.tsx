@@ -1,40 +1,53 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-export default function WIP() {
-  const fullText = "work in progress...";
+const DEFAULT_TEXT = "work in progress...";
+const TYPE_SPEED_MS = 100;
+const DELETE_SPEED_MS = 40;
+const HOLD_COMPLETE_MS = 2000;
+const HOLD_EMPTY_MS = 500;
+
+interface WIPProps {
+  text?: string;
+}
+
+export default function WIP({ text = DEFAULT_TEXT }: WIPProps) {
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [displayText, setDisplayText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    let timer: number;
+    if (prefersReducedMotion) return;
 
-    // Typing speed, deleting speed, or pause duration
-    const currentSpeed = isDeleting ? 40 : 100;
+    let timer: ReturnType<typeof window.setTimeout>;
 
-    if (!isDeleting && displayText === fullText) {
-      // Pause at the end of typing before deleting starts
-      timer = setTimeout(() => setIsDeleting(true), 2000);
+    if (!isDeleting && displayText === text) {
+      timer = window.setTimeout(() => setIsDeleting(true), HOLD_COMPLETE_MS);
     } else if (isDeleting && displayText === "") {
-      // Pause briefly at the blank screen before typing again
-      timer = setTimeout(() => setIsDeleting(false), 500);
+      timer = window.setTimeout(() => setIsDeleting(false), HOLD_EMPTY_MS);
     } else {
-      // Standard typing or deleting step
-      timer = setTimeout(() => {
+      const delay = isDeleting ? DELETE_SPEED_MS : TYPE_SPEED_MS;
+      timer = window.setTimeout(() => {
         setDisplayText((prev) =>
-          isDeleting
-            ? prev.slice(0, -1)
-            : fullText.substring(0, prev.length + 1),
+          isDeleting ? prev.slice(0, -1) : text.substring(0, prev.length + 1),
         );
-      }, currentSpeed);
+      }, delay);
     }
 
-    return () => clearTimeout(timer);
-  }, [displayText, isDeleting]);
+    return () => window.clearTimeout(timer);
+  }, [displayText, isDeleting, prefersReducedMotion, text]);
+
+  const visibleText = prefersReducedMotion ? text : displayText;
 
   return (
-    <h1 className="font-mono text-xl">
-      {displayText}
-      <span className="inline-block w-0.5 h-6 bg-gray-400 align-middle"></span>
+    <h1 className="font-mono text-xl" aria-label={text}>
+      <span aria-hidden="true">{visibleText}</span>
+      {!prefersReducedMotion && (
+        <span
+          aria-hidden="true"
+          className="ml-0.5 inline-block h-6 w-0.5 animate-pulse bg-gray-400 align-middle"
+        />
+      )}
     </h1>
   );
 }
